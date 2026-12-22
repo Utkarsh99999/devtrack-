@@ -1,5 +1,5 @@
 export const environment = {
   production: false,
-  apiBaseUrl: 'http://localhost:8000',
-  apiV1Url: 'http://localhost:8000/api/v1',
+  apiBaseUrl: 'https://devtrack-api-ii1q.onrender.com',
+  apiV1Url: 'https://devtrack-api-ii1q.onrender.com/api/v1',
 };
