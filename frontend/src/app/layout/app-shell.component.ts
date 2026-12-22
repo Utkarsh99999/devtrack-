@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
+import { environment } from '../../environments/environment';
 import { AuthService } from '../core/services/auth.service';
 
 interface NavItem {
@@ -19,6 +20,7 @@ interface NavItem {
 export class AppShellComponent {
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  readonly apiBaseUrl = environment.apiBaseUrl;
 
   readonly navItems: NavItem[] = [
     { label: 'Dashboard', route: '/dashboard' },

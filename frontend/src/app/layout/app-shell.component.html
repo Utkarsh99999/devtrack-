@@ -37,10 +37,10 @@
     <header class="topbar">
       <h1 class="topbar-title">DevTrack Workspace</h1>
       <div class="topbar-links">
-        <a href="http://localhost:8000/docs" target="_blank" rel="noopener" class="doc-link">
+        <a [href]="apiBaseUrl + '/docs'" target="_blank" rel="noopener" class="doc-link">
           Swagger UI
         </a>
-        <a href="http://localhost:8000/redoc" target="_blank" rel="noopener" class="doc-link">
+        <a [href]="apiBaseUrl + '/redoc'" target="_blank" rel="noopener" class="doc-link">
           ReDoc
         </a>
       </div>
