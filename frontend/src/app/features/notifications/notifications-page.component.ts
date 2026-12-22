@@ -1,0 +1,66 @@
+import { CommonModule } from '@angular/common';
+import { Component, inject, OnInit } from '@angular/core';
+
+import { NotificationItem } from '../../core/models/api.models';
+import { WorkspaceService } from '../../core/services/workspace.service';
+
+@Component({
+  selector: 'app-notifications-page',
+  standalone: true,
+  imports: [CommonModule],
+  template: `
+    <div class="page">
+      <div class="head">
+        <h2>Notifications <span class="count" *ngIf="unread > 0">{{ unread }} unread</span></h2>
+        <button class="btn-secondary" (click)="markAll()" [disabled]="unread === 0">Mark all read</button>
+      </div>
+
+      <div class="card" *ngIf="items.length === 0">No notifications yet.</div>
+      <div class="card notif" *ngFor="let n of items" [class.unread]="!n.is_read">
+        <div>
+          <strong>{{ n.title }}</strong>
+          <p>{{ n.message }}</p>
+          <span class="sub">{{ n.created_at | date : 'short' }}</span>
+        </div>
+        <button *ngIf="!n.is_read" class="btn-link" (click)="markRead(n.id)">Mark read</button>
+      </div>
+    </div>
+  `,
+  styles: [`
+    .page { display: flex; flex-direction: column; gap: .9rem; }
+    .head { display: flex; justify-content: space-between; align-items: center; }
+    h2 { margin: 0; }
+    .count { background: #ef4444; color: #fff; font-size: .75rem; padding: .15rem .55rem; border-radius: 999px; margin-left: .5rem; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem; }
+    .notif { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .notif.unread { border-left: 4px solid #4f46e5; background: #f8fafc; }
+    .notif p { margin: .25rem 0; color: #475569; font-size: .9rem; }
+    .sub { color: #94a3b8; font-size: .78rem; }
+    .btn-secondary { background: #e2e8f0; border: none; border-radius: 8px; padding: .5rem .9rem; font-weight: 600; cursor: pointer; }
+    .btn-link { background: none; border: none; color: #4f46e5; font-weight: 600; cursor: pointer; }
+  `],
+})
+export class NotificationsPageComponent implements OnInit {
+  private readonly workspace = inject(WorkspaceService);
+  items: NotificationItem[] = [];
+  unread = 0;
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.workspace.listNotifications().subscribe((res) => {
+      this.items = res.items;
+      this.unread = res.unread;
+    });
+  }
+
+  markRead(id: string): void {
+    this.workspace.markNotificationRead(id).subscribe(() => this.load());
+  }
+
+  markAll(): void {
+    this.workspace.markAllNotificationsRead().subscribe(() => this.load());
+  }
+}

@@ -1,0 +1,53 @@
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">DT</div>
+      <div>
+        <div class="brand-name">DevTrack</div>
+        <div class="brand-sub">Project &amp; Issue Platform</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <a
+        *ngFor="let item of navItems"
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        class="nav-item"
+      >
+        <span>{{ item.label }}</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <ng-container *ngIf="auth.currentUser as user; else signedOut">
+        <div class="stack-label">{{ user.full_name }}</div>
+        <div class="stack-value">{{ user.email }}</div>
+        <button type="button" class="nav-item" style="width:100%;margin-top:.6rem;background:rgba(255,255,255,.08);border:none;cursor:pointer" (click)="logout()">
+          Sign Out
+        </button>
+      </ng-container>
+      <ng-template #signedOut>
+        <a routerLink="/auth/login" class="nav-item active" style="justify-content:center">Sign In</a>
+      </ng-template>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <h1 class="topbar-title">DevTrack Workspace</h1>
+      <div class="topbar-links">
+        <a href="http://localhost:8000/docs" target="_blank" rel="noopener" class="doc-link">
+          Swagger UI
+        </a>
+        <a href="http://localhost:8000/redoc" target="_blank" rel="noopener" class="doc-link">
+          ReDoc
+        </a>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

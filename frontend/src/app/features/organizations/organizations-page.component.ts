@@ -1,0 +1,131 @@
+import { CommonModule } from '@angular/common';
+import { Component, inject, OnInit } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+
+import { Organization, OrgMember } from '../../core/models/api.models';
+import { WorkspaceService } from '../../core/services/workspace.service';
+
+@Component({
+  selector: 'app-organizations-page',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule],
+  template: `
+    <div class="page">
+      <h2>Organizations &amp; Team</h2>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Your Organizations</h3>
+          <div class="org-row" *ngFor="let o of orgs" [class.active]="o.id === activeOrg?.id" (click)="selectOrg(o)">
+            <div>
+              <strong>{{ o.name }}</strong>
+              <div class="sub">{{ o.slug }} · Role: {{ o.my_role }}</div>
+            </div>
+          </div>
+          <p *ngIf="orgs.length === 0" class="sub">No organizations yet.</p>
+        </div>
+
+        <div class="card">
+          <h3>Create Organization</h3>
+          <form [formGroup]="createForm" (ngSubmit)="createOrg()">
+            <input formControlName="name" placeholder="Organization name" />
+            <input formControlName="description" placeholder="Short description" />
+            <button type="submit" class="btn-primary" [disabled]="createForm.invalid">Create</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card" *ngIf="activeOrg">
+        <div class="head">
+          <h3>Members of {{ activeOrg.name }}</h3>
+        </div>
+        <div class="member-row" *ngFor="let m of members">
+          <div><strong>{{ m.full_name }}</strong> <span class="sub">({{ m.email }})</span></div>
+          <span class="role-pill">{{ m.role }}</span>
+        </div>
+
+        <form [formGroup]="inviteForm" (ngSubmit)="invite()" class="invite-form">
+          <input formControlName="email" placeholder="colleague&#64;company.com" />
+          <select formControlName="role">
+            <option value="member">member</option>
+            <option value="admin">admin</option>
+            <option value="viewer">viewer</option>
+          </select>
+          <button type="submit" class="btn-primary" [disabled]="inviteForm.invalid">Invite</button>
+        </form>
+        <div *ngIf="inviteNotice" class="notice">{{ inviteNotice }}</div>
+      </div>
+    </div>
+  `,
+  styles: [`
+    .page { display: flex; flex-direction: column; gap: 1.25rem; }
+    h2 { margin: 0; } h3 { margin: 0 0 .85rem; font-size: 1rem; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.15rem; }
+    .org-row { padding: .65rem; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: .35rem; }
+    .org-row.active { background: #eef2ff; border-color: #c7d2fe; }
+    .member-row { display: flex; justify-content: space-between; padding: .55rem 0; border-bottom: 1px solid #f1f5f9; }
+    .role-pill { font-size: .78rem; background: #f1f5f9; padding: .15rem .55rem; border-radius: 999px; font-weight: 600; }
+    .sub { color: #64748b; font-size: .82rem; }
+    form { display: flex; flex-direction: column; gap: .6rem; }
+    .invite-form { flex-direction: row; flex-wrap: wrap; margin-top: 1rem; }
+    input, select { padding: .55rem .7rem; border: 1px solid #cbd5e1; border-radius: 8px; }
+    .btn-primary { background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: .55rem 1rem; font-weight: 600; cursor: pointer; }
+    .notice { margin-top: .75rem; background: #ecfdf5; color: #065f46; padding: .6rem; border-radius: 8px; font-size: .82rem; word-break: break-all; }
+  `],
+})
+export class OrganizationsPageComponent implements OnInit {
+  private readonly workspace = inject(WorkspaceService);
+  private readonly fb = inject(FormBuilder);
+
+  orgs: Organization[] = [];
+  activeOrg: Organization | null = null;
+  members: OrgMember[] = [];
+  inviteNotice: string | null = null;
+
+  createForm = this.fb.nonNullable.group({
+    name: ['', [Validators.required, Validators.minLength(2)]],
+    description: [''],
+  });
+
+  inviteForm = this.fb.nonNullable.group({
+    email: ['', [Validators.required, Validators.email]],
+    role: ['member'],
+  });
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.workspace.listOrganizations().subscribe((orgs) => {
+      this.orgs = orgs;
+      if (orgs.length > 0) {
+        this.selectOrg(this.workspace.activeOrg ?? orgs[0]);
+      }
+    });
+  }
+
+  selectOrg(org: Organization): void {
+    this.activeOrg = org;
+    this.workspace.setActiveOrg(org);
+    this.workspace.listOrgMembers(org.id).subscribe((m) => (this.members = m));
+  }
+
+  createOrg(): void {
+    this.workspace.createOrganization(this.createForm.getRawValue()).subscribe(() => {
+      this.createForm.reset();
+      this.load();
+    });
+  }
+
+  invite(): void {
+    if (!this.activeOrg) return;
+    this.workspace.inviteMember(this.activeOrg.id, this.inviteForm.getRawValue()).subscribe((res) => {
+      this.inviteNotice = res.debug_invite_token
+        ? `Invitation created! Dev token: ${res.debug_invite_token}`
+        : 'Invitation sent!';
+      this.inviteForm.reset({ email: '', role: 'member' });
+    });
+  }
+}

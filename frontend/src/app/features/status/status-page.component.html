@@ -1,0 +1,73 @@
+<section class="status-page">
+  <div class="page-header">
+    <div>
+      <h2>System Health & Connection Check</h2>
+      <p class="subtitle">
+        Verifies live Angular → FastAPI → PostgreSQL &amp; Redis connectivity.
+      </p>
+    </div>
+    <button type="button" class="btn-primary" (click)="refreshStatus()" [disabled]="loading">
+      {{ loading ? 'Checking...' : 'Re-check' }}
+    </button>
+  </div>
+
+  <div *ngIf="errorMessage" class="alert alert-error">
+    <strong>Backend Unreachable:</strong> {{ errorMessage }}
+  </div>
+
+  <div class="cards-grid" *ngIf="appInfo && readiness">
+    <div class="card">
+      <div class="card-label">API Service</div>
+      <div class="card-value">{{ appInfo.name }}</div>
+      <div class="card-meta">Version {{ appInfo.version }} · {{ appInfo.environment }}</div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Current Phase</div>
+      <div class="card-value phase">{{ appInfo.phase }}</div>
+      <div class="card-meta">Prefix: <code>{{ appInfo.api_prefix }}</code></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Readiness</div>
+      <div class="card-value">
+        <span
+          class="badge"
+          [class.badge-ok]="readiness.status === 'ready'"
+          [class.badge-err]="readiness.status !== 'ready'"
+        >
+          {{ readiness.status | uppercase }}
+        </span>
+      </div>
+      <div class="card-meta">
+        Request ID: <code>{{ appInfo.request_id || 'n/a' }}</code>
+      </div>
+    </div>
+  </div>
+
+  <div class="card checks-card" *ngIf="readiness">
+    <h3>Infrastructure Probes</h3>
+    <div class="check-row" *ngFor="let check of getCheckEntries()">
+      <span class="check-name">{{ check.name | titlecase }}</span>
+      <span
+        class="badge"
+        [class.badge-ok]="check.status === 'ok'"
+        [class.badge-err]="check.status !== 'ok'"
+      >
+        {{ check.status }}
+      </span>
+    </div>
+    <div class="checked-at" *ngIf="lastChecked">
+      Last checked: {{ lastChecked | date : 'mediumTime' }}
+    </div>
+  </div>
+
+  <div class="card info-card">
+    <h3>Next Steps in Your Learning Roadmap</h3>
+    <ul>
+      <li><strong>Phase 2:</strong> Python fundamentals through real task domain rules &amp; pytest parametrization.</li>
+      <li><strong>Phase 3:</strong> FastAPI routing, Pydantic v2 validation &amp; dependency injection deep dive.</li>
+      <li><strong>Phase 4:</strong> PostgreSQL 16 schema (14 tables), SQLAlchemy 2.x models &amp; Alembic migrations.</li>
+    </ul>
+  </div>
+</section>

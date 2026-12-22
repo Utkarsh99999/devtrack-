@@ -1,0 +1,67 @@
+{
+  "info": {
+    "name": "DevTrack API",
+    "description": "Postman collection for DevTrack (grows incrementally per phase).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "System (Phase 1)",
+      "item": [
+        {
+          "name": "Liveness Probe",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Readiness Probe (DB + Redis)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health/ready"
+          }
+        },
+        {
+          "name": "App Info",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/info"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Workflow Rules (Phase 3)",
+      "item": [
+        {
+          "name": "Validate Task Transition (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"task_id\": \"dev-42\",\n  \"title\": \"Add refresh token rotation\",\n  \"current_status\": \"in_progress\",\n  \"target_status\": \"done\",\n  \"actor_id\": \"u-1\",\n  \"actor_role\": \"member\",\n  \"project_member_ids\": [\"u-1\", \"u-2\"],\n  \"assignee_id\": \"u-2\",\n  \"labels\": [\" Backend \", \"API\", \"api\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/workflow/tasks/validate-transition"
+          }
+        },
+        {
+          "name": "Sort Tasks by Priority (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tasks\": [\n    { \"task_id\": \"T-1\", \"title\": \"Low task\", \"priority\": \"low\" },\n    { \"task_id\": \"T-2\", \"title\": \"Urgent task\", \"priority\": \"urgent\" },\n    { \"task_id\": \"T-3\", \"title\": \"High task\", \"priority\": \"high\" }\n  ],\n  \"descending\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/workflow/tasks/sort-by-priority?page=1&page_size=2"
+          }
+        }
+      ]
+    }
+  ]
+}
