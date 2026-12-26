@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { BehaviorSubject, map, Observable, tap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { AuthService } from './auth.service';
 import {
   ApiResponse,
   DashboardSummary,
@@ -19,9 +20,18 @@ import {
 @Injectable({ providedIn: 'root' })
 export class WorkspaceService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly activeOrgSubject = new BehaviorSubject<Organization | null>(null);
 
   readonly activeOrg$ = this.activeOrgSubject.asObservable();
+
+  constructor() {
+    this.auth.currentUser$.subscribe((user) => {
+      if (!user) {
+        this.activeOrgSubject.next(null);
+      }
+    });
+  }
 
   get activeOrg(): Organization | null {
     return this.activeOrgSubject.value;
