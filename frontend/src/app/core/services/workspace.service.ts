@@ -69,6 +69,12 @@ export class WorkspaceService {
       .pipe(map((res) => res.data));
   }
 
+  removeOrgMember(orgId: string, memberUserId: string): Observable<unknown> {
+    return this.http.delete(
+      `${environment.apiV1Url}/organizations/${orgId}/members/${memberUserId}`
+    );
+  }
+
   // Dashboard
   getDashboard(orgId: string): Observable<DashboardSummary> {
     return this.http
@@ -93,6 +99,12 @@ export class WorkspaceService {
     return this.http
       .get<ApiResponse<Project>>(`${environment.apiV1Url}/projects/${projectId}`)
       .pipe(map((res) => res.data));
+  }
+
+  deleteProject(projectId: string, force = true): Observable<unknown> {
+    return this.http.delete(
+      `${environment.apiV1Url}/projects/${projectId}?force=${force ? 'true' : 'false'}`
+    );
   }
 
   // Tasks
@@ -123,6 +135,10 @@ export class WorkspaceService {
       .pipe(map((res) => res.data));
   }
 
+  deleteTask(taskId: string): Observable<unknown> {
+    return this.http.delete(`${environment.apiV1Url}/tasks/${taskId}`);
+  }
+
   // Comments
   listComments(taskId: string): Observable<TaskComment[]> {
     return this.http
@@ -134,6 +150,10 @@ export class WorkspaceService {
     return this.http
       .post<ApiResponse<TaskComment>>(`${environment.apiV1Url}/tasks/${taskId}/comments`, { body })
       .pipe(map((res) => res.data));
+  }
+
+  deleteComment(commentId: string): Observable<unknown> {
+    return this.http.delete(`${environment.apiV1Url}/comments/${commentId}`);
   }
 
   // Attachments
@@ -149,6 +169,10 @@ export class WorkspaceService {
     return this.http
       .post<ApiResponse<TaskAttachment>>(`${environment.apiV1Url}/tasks/${taskId}/attachments`, formData)
       .pipe(map((res) => res.data));
+  }
+
+  deleteAttachment(attachmentId: string): Observable<unknown> {
+    return this.http.delete(`${environment.apiV1Url}/attachments/${attachmentId}`);
   }
 
   // Notifications

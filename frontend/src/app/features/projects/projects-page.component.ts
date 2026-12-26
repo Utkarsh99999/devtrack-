@@ -4,6 +4,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { Organization, Project } from '../../core/models/api.models';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
+import { ToastService } from '../../core/services/toast.service';
 import { WorkspaceService } from '../../core/services/workspace.service';
 
 @Component({
@@ -26,7 +28,23 @@ import { WorkspaceService } from '../../core/services/workspace.service';
 
       <div class="grid">
         <div class="card proj" *ngFor="let p of projects">
-          <div class="key">{{ p.key }}</div>
+          <div class="proj-top">
+            <div class="key">{{ p.key }}</div>
+            <button
+              *ngIf="canDelete"
+              type="button"
+              class="btn-icon-danger"
+              title="Delete project"
+              aria-label="Delete project"
+              (click)="deleteProject(p)"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18" />
+                <path d="M8 6V4h8v2" />
+                <path d="M19 6l-1 14H6L5 6" />
+              </svg>
+            </button>
+          </div>
           <h3>{{ p.name }}</h3>
           <p class="sub">{{ p.description || 'No description' }}</p>
           <a [routerLink]="['/projects', p.id, 'board']" class="btn-link">Open Kanban Board →</a>
@@ -47,7 +65,9 @@ import { WorkspaceService } from '../../core/services/workspace.service';
     .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
     .proj { overflow-wrap: anywhere; }
-    .key { display: inline-block; font-size: .72rem; font-weight: 700; background: #eef2ff; color: #4338ca; padding: .15rem .5rem; border-radius: 6px; margin-bottom: .5rem; }
+    .proj:hover { box-shadow: var(--shadow-card-hover); border-color: #cbd5e1; }
+    .proj-top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .45rem; }
+    .key { display: inline-block; font-size: .72rem; font-weight: 700; background: #eef2ff; color: #4338ca; padding: .2rem .55rem; border-radius: 6px; }
     .sub { color: #64748b; font-size: .88rem; margin: 0 0 .9rem; }
     .btn-link { color: #4f46e5; font-weight: 600; font-size: .88rem; text-decoration: none; display: inline-block; padding: .2rem 0; }
     @media (max-width: 640px) {
@@ -62,6 +82,8 @@ import { WorkspaceService } from '../../core/services/workspace.service';
 export class ProjectsPageComponent implements OnInit {
   private readonly workspace = inject(WorkspaceService);
   private readonly fb = inject(FormBuilder);
+  private readonly confirm = inject(ConfirmDialogService);
+  private readonly toast = inject(ToastService);
 
   org: Organization | null = null;
   projects: Project[] = [];
@@ -70,6 +92,10 @@ export class ProjectsPageComponent implements OnInit {
     name: ['', [Validators.required, Validators.minLength(2)]],
     description: [''],
   });
+
+  get canDelete(): boolean {
+    return this.org?.my_role === 'owner' || this.org?.my_role === 'admin';
+  }
 
   ngOnInit(): void {
     this.workspace.listOrganizations().subscribe((orgs) => {
@@ -86,9 +112,32 @@ export class ProjectsPageComponent implements OnInit {
 
   create(): void {
     if (!this.org) return;
-    this.workspace.createProject(this.org.id, this.form.getRawValue()).subscribe(() => {
-      this.form.reset();
-      this.loadProjects();
+    this.workspace.createProject(this.org.id, this.form.getRawValue()).subscribe({
+      next: (proj) => {
+        this.form.reset();
+        this.toast.success(`Project "${proj.name}" created.`);
+        this.loadProjects();
+      },
+      error: (err: { message?: string }) => this.toast.error(err.message ?? 'Could not create project.'),
+    });
+  }
+
+  async deleteProject(project: Project): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: `Delete "${project.name}"?`,
+      message: `This will permanently delete project ${project.key} and all tasks inside it. This action cannot be undone.`,
+      confirmText: 'Delete Project',
+      cancelText: 'Cancel',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+
+    this.workspace.deleteProject(project.id, true).subscribe({
+      next: () => {
+        this.toast.success(`Project ${project.key} deleted.`);
+        this.loadProjects();
+      },
+      error: (err: { message?: string }) => this.toast.error(err.message ?? 'Could not delete project.'),
     });
   }
 }

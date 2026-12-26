@@ -3,6 +3,7 @@ import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthService } from '../../core/services/auth.service';
+import { ToastService } from '../../core/services/toast.service';
 
 @Component({
   selector: 'app-profile-page',
@@ -42,6 +43,7 @@ import { AuthService } from '../../core/services/auth.service';
 export class ProfilePageComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(ToastService);
 
   saved = false;
   form = this.fb.nonNullable.group({
@@ -58,6 +60,12 @@ export class ProfilePageComponent implements OnInit {
 
   save(): void {
     this.saved = false;
-    this.auth.updateProfile(this.form.getRawValue()).subscribe(() => (this.saved = true));
+    this.auth.updateProfile(this.form.getRawValue()).subscribe({
+      next: () => {
+        this.saved = true;
+        this.toast.success('Profile updated.');
+      },
+      error: (err: { message?: string }) => this.toast.error(err.message ?? 'Could not update profile.'),
+    });
   }
 }

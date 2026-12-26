@@ -3,6 +3,8 @@ import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { Organization, OrgMember } from '../../core/models/api.models';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
+import { ToastService } from '../../core/services/toast.service';
 import { WorkspaceService } from '../../core/services/workspace.service';
 
 @Component({
@@ -40,8 +42,27 @@ import { WorkspaceService } from '../../core/services/workspace.service';
           <h3>Members of {{ activeOrg.name }}</h3>
         </div>
         <div class="member-row" *ngFor="let m of members">
-          <div><strong>{{ m.full_name }}</strong> <span class="sub">({{ m.email }})</span></div>
-          <span class="role-pill">{{ m.role }}</span>
+          <div class="member-info">
+            <strong>{{ m.full_name }}</strong>
+            <span class="sub"> ({{ m.email }})</span>
+          </div>
+          <div class="member-actions">
+            <span class="role-pill">{{ m.role }}</span>
+            <button
+              *ngIf="canRemove(m)"
+              type="button"
+              class="btn-icon-danger"
+              title="Remove member"
+              aria-label="Remove member"
+              (click)="removeMember(m)"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18" />
+                <path d="M8 6V4h8v2" />
+                <path d="M19 6l-1 14H6L5 6" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         <form [formGroup]="inviteForm" (ngSubmit)="invite()" class="invite-form">
@@ -62,11 +83,14 @@ import { WorkspaceService } from '../../core/services/workspace.service';
     h2 { margin: 0; font-size: 1.4rem; } h3 { margin: 0 0 .85rem; font-size: 1rem; }
     .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
     .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.15rem; min-width: 0; }
-    .org-row { padding: .7rem; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: .35rem; overflow-wrap: anywhere; }
+    .org-row { padding: .7rem; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: .35rem; overflow-wrap: anywhere; transition: background .15s ease, border-color .15s ease; }
+    .org-row:hover { background: #f8fafc; }
     .org-row.active { background: #eef2ff; border-color: #c7d2fe; }
-    .member-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .35rem .75rem; padding: .6rem 0; border-bottom: 1px solid #f1f5f9; }
-    .member-row > div { min-width: 0; overflow-wrap: anywhere; }
-    .role-pill { font-size: .78rem; background: #f1f5f9; padding: .15rem .55rem; border-radius: 999px; font-weight: 600; flex-shrink: 0; }
+    .member-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .4rem .75rem; padding: .6rem 0; border-bottom: 1px solid #f1f5f9; }
+    .member-row:last-of-type { border-bottom: none; }
+    .member-info { min-width: 0; overflow-wrap: anywhere; }
+    .member-actions { display: flex; align-items: center; gap: .4rem; flex-shrink: 0; }
+    .role-pill { font-size: .78rem; background: #f1f5f9; padding: .2rem .6rem; border-radius: 999px; font-weight: 600; flex-shrink: 0; }
     .sub { color: #64748b; font-size: .82rem; overflow-wrap: anywhere; }
     form { display: flex; flex-direction: column; gap: .6rem; }
     .invite-form { flex-direction: row; flex-wrap: wrap; margin-top: 1rem; }
@@ -87,6 +111,8 @@ import { WorkspaceService } from '../../core/services/workspace.service';
 export class OrganizationsPageComponent implements OnInit {
   private readonly workspace = inject(WorkspaceService);
   private readonly fb = inject(FormBuilder);
+  private readonly confirm = inject(ConfirmDialogService);
+  private readonly toast = inject(ToastService);
 
   orgs: Organization[] = [];
   activeOrg: Organization | null = null;
@@ -107,12 +133,20 @@ export class OrganizationsPageComponent implements OnInit {
     this.load();
   }
 
+  canRemove(member: OrgMember): boolean {
+    if (member.role === 'owner') return false;
+    return this.activeOrg?.my_role === 'owner' || this.activeOrg?.my_role === 'admin';
+  }
+
   load(): void {
-    this.workspace.listOrganizations().subscribe((orgs) => {
-      this.orgs = orgs;
-      if (orgs.length > 0) {
-        this.selectOrg(this.workspace.activeOrg ?? orgs[0]);
-      }
+    this.workspace.listOrganizations().subscribe({
+      next: (orgs) => {
+        this.orgs = orgs;
+        if (orgs.length > 0) {
+          this.selectOrg(this.workspace.activeOrg ?? orgs[0]);
+        }
+      },
+      error: (err: { message?: string }) => this.toast.error(err.message ?? 'Could not load organizations.'),
     });
   }
 
@@ -123,19 +157,47 @@ export class OrganizationsPageComponent implements OnInit {
   }
 
   createOrg(): void {
-    this.workspace.createOrganization(this.createForm.getRawValue()).subscribe(() => {
-      this.createForm.reset();
-      this.load();
+    this.workspace.createOrganization(this.createForm.getRawValue()).subscribe({
+      next: (org) => {
+        this.createForm.reset();
+        this.toast.success(`Organization "${org.name}" created.`);
+        this.load();
+      },
+      error: (err: { message?: string }) => this.toast.error(err.message ?? 'Could not create organization.'),
     });
   }
 
   invite(): void {
     if (!this.activeOrg) return;
-    this.workspace.inviteMember(this.activeOrg.id, this.inviteForm.getRawValue()).subscribe((res) => {
-      this.inviteNotice = res.debug_invite_token
-        ? `Invitation created! Dev token: ${res.debug_invite_token}`
-        : 'Invitation sent!';
-      this.inviteForm.reset({ email: '', role: 'member' });
+    this.workspace.inviteMember(this.activeOrg.id, this.inviteForm.getRawValue()).subscribe({
+      next: (res) => {
+        this.inviteNotice = res.debug_invite_token
+          ? `Invitation created! Dev token: ${res.debug_invite_token}`
+          : 'Invitation sent!';
+        this.toast.success('Invitation sent.');
+        this.inviteForm.reset({ email: '', role: 'member' });
+      },
+      error: (err: { message?: string }) => this.toast.error(err.message ?? 'Could not send invitation.'),
+    });
+  }
+
+  async removeMember(member: OrgMember): Promise<void> {
+    if (!this.activeOrg) return;
+    const confirmed = await this.confirm.confirm({
+      title: 'Remove team member?',
+      message: `Remove ${member.full_name} (${member.email}) from ${this.activeOrg.name}? They will lose access immediately.`,
+      confirmText: 'Remove',
+      cancelText: 'Cancel',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+
+    this.workspace.removeOrgMember(this.activeOrg.id, member.user_id).subscribe({
+      next: () => {
+        this.toast.success(`${member.full_name} removed.`);
+        if (this.activeOrg) this.selectOrg(this.activeOrg);
+      },
+      error: (err: { message?: string }) => this.toast.error(err.message ?? 'Could not remove member.'),
     });
   }
 }

@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 
 import { Organization, ProjectReportRow } from '../../core/models/api.models';
+import { ToastService } from '../../core/services/toast.service';
 import { WorkspaceService } from '../../core/services/workspace.service';
 
 @Component({
@@ -64,6 +65,7 @@ import { WorkspaceService } from '../../core/services/workspace.service';
 })
 export class ReportsPageComponent implements OnInit {
   private readonly workspace = inject(WorkspaceService);
+  private readonly toast = inject(ToastService);
   org: Organization | null = null;
   rows: ProjectReportRow[] = [];
 
@@ -77,13 +79,17 @@ export class ReportsPageComponent implements OnInit {
 
   downloadCsv(): void {
     if (!this.org) return;
-    this.workspace.downloadTasksCsv(this.org.id).subscribe((blob) => {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'devtrack-tasks.csv';
-      a.click();
-      URL.revokeObjectURL(url);
+    this.workspace.downloadTasksCsv(this.org.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'devtrack-tasks.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV export downloaded.');
+      },
+      error: (err: { message?: string }) => this.toast.error(err.message ?? 'CSV export failed.'),
     });
   }
 }

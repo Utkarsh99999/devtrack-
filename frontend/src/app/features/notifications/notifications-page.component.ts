@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 
 import { NotificationItem } from '../../core/models/api.models';
+import { ToastService } from '../../core/services/toast.service';
 import { WorkspaceService } from '../../core/services/workspace.service';
 
 @Component({
@@ -49,6 +50,7 @@ import { WorkspaceService } from '../../core/services/workspace.service';
 })
 export class NotificationsPageComponent implements OnInit {
   private readonly workspace = inject(WorkspaceService);
+  private readonly toast = inject(ToastService);
   items: NotificationItem[] = [];
   unread = 0;
 
@@ -64,10 +66,22 @@ export class NotificationsPageComponent implements OnInit {
   }
 
   markRead(id: string): void {
-    this.workspace.markNotificationRead(id).subscribe(() => this.load());
+    this.workspace.markNotificationRead(id).subscribe({
+      next: () => {
+        this.toast.success('Marked as read.');
+        this.load();
+      },
+      error: (err: { message?: string }) => this.toast.error(err.message ?? 'Action failed.'),
+    });
   }
 
   markAll(): void {
-    this.workspace.markAllNotificationsRead().subscribe(() => this.load());
+    this.workspace.markAllNotificationsRead().subscribe({
+      next: () => {
+        this.toast.success('All notifications marked as read.');
+        this.load();
+      },
+      error: (err: { message?: string }) => this.toast.error(err.message ?? 'Action failed.'),
+    });
   }
 }

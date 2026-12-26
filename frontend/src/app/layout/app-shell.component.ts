@@ -4,6 +4,8 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 
 import { environment } from '../../environments/environment';
 import { AuthService } from '../core/services/auth.service';
+import { ConfirmDialogService } from '../core/services/confirm-dialog.service';
+import { ToastService } from '../core/services/toast.service';
 
 interface NavItem {
   label: string;
@@ -20,6 +22,8 @@ interface NavItem {
 export class AppShellComponent {
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly confirm = inject(ConfirmDialogService);
+  private readonly toast = inject(ToastService);
   readonly apiBaseUrl = environment.apiBaseUrl;
 
   menuOpen = false;
@@ -47,9 +51,19 @@ export class AppShellComponent {
     this.menuOpen = false;
   }
 
-  logout(): void {
+  async logout(): Promise<void> {
     this.menuOpen = false;
+    const confirmed = await this.confirm.confirm({
+      title: 'Sign out of DevTrack?',
+      message: 'You will need to sign in again to access your workspace, projects, and tasks.',
+      confirmText: 'Sign Out',
+      cancelText: 'Stay Signed In',
+      variant: 'primary',
+    });
+    if (!confirmed) return;
+
     this.auth.logout();
+    this.toast.info('You have been signed out.');
     this.router.navigate(['/auth/login']);
   }
 }

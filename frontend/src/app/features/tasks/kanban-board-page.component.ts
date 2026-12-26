@@ -4,6 +4,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { Project, TaskItem } from '../../core/models/api.models';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
+import { ToastService } from '../../core/services/toast.service';
 import { WorkspaceService } from '../../core/services/workspace.service';
 
 @Component({
@@ -47,7 +49,18 @@ import { WorkspaceService } from '../../core/services/workspace.service';
           <div class="task-card" *ngFor="let t of byStatus(col.key)">
             <div class="task-top">
               <span class="issue">{{ t.issue_key }}</span>
-              <span class="prio" [class]="t.priority">{{ t.priority }}</span>
+              <div class="top-right">
+                <span class="prio" [class]="t.priority">{{ t.priority }}</span>
+                <button
+                  type="button"
+                  class="mini-del"
+                  title="Delete task"
+                  aria-label="Delete task"
+                  (click)="deleteTask(t)"
+                >
+                  ×
+                </button>
+              </div>
             </div>
             <a [routerLink]="['/tasks', t.id]" class="task-title">{{ t.title }}</a>
             <div class="task-meta" *ngIf="t.assignee_name">{{ t.assignee_name }}</div>
@@ -74,8 +87,12 @@ import { WorkspaceService } from '../../core/services/workspace.service';
     .column { background: #f1f5f9; border-radius: 10px; padding: .7rem; display: flex; flex-direction: column; gap: .6rem; min-height: 240px; min-width: 0; }
     .col-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: .82rem; text-transform: uppercase; color: #334155; }
     .count { background: #e2e8f0; padding: .05rem .45rem; border-radius: 999px; }
-    .task-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: .7rem; display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+    .task-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: .7rem; display: flex; flex-direction: column; gap: .4rem; min-width: 0; transition: box-shadow .18s ease, border-color .18s ease; }
+    .task-card:hover { border-color: #cbd5e1; box-shadow: 0 4px 12px rgba(15, 23, 42, .06); }
     .task-top { display: flex; justify-content: space-between; align-items: center; gap: .4rem; font-size: .72rem; }
+    .top-right { display: flex; align-items: center; gap: .3rem; }
+    .mini-del { width: 24px; height: 24px; border: none; border-radius: 6px; background: transparent; color: #94a3b8; font-size: 1rem; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
+    .mini-del:hover { background: #fef2f2; color: #dc2626; }
     .issue { color: #64748b; font-weight: 600; }
     .prio { padding: .08rem .4rem; border-radius: 999px; font-weight: 700; text-transform: uppercase; font-size: .65rem; flex-shrink: 0; }
     .prio.urgent { background: #fee2e2; color: #991b1b; } .prio.high { background: #ffedd5; color: #9a3412; }
@@ -86,20 +103,8 @@ import { WorkspaceService } from '../../core/services/workspace.service';
     .status-select { font-size: .78rem; padding: .35rem .45rem; min-height: 36px; width: 100%; }
     @media (max-width: 768px) {
       h2 { font-size: 1.25rem; }
-      .board {
-        display: flex;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        -webkit-overflow-scrolling: touch;
-        padding-bottom: .75rem;
-        gap: .75rem;
-      }
-      .column {
-        flex: 0 0 82vw;
-        max-width: 300px;
-        scroll-snap-align: start;
-        min-height: 180px;
-      }
+      .board { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; padding-bottom: .75rem; gap: .75rem; }
+      .column { flex: 0 0 82vw; max-width: 300px; scroll-snap-align: start; min-height: 180px; }
     }
     @media (max-width: 640px) {
       .row-form { flex-direction: column; }
@@ -111,6 +116,8 @@ export class KanbanBoardPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly workspace = inject(WorkspaceService);
   private readonly fb = inject(FormBuilder);
+  private readonly confirm = inject(ConfirmDialogService);
+  private readonly toast = inject(ToastService);
 
   readonly columns = [
     { key: 'backlog', label: 'Backlog' },
@@ -150,20 +157,47 @@ export class KanbanBoardPageComponent implements OnInit {
     this.workspace.createTask(this.projectId, this.taskForm.getRawValue()).subscribe({
       next: () => {
         this.taskForm.reset({ title: '', priority: 'medium', status: 'todo' });
+        this.toast.success('Task added.');
         this.loadTasks();
       },
-      error: (e: { message?: string }) => (this.error = e.message ?? 'Could not create task.'),
+      error: (e: { message?: string }) => {
+        this.error = e.message ?? 'Could not create task.';
+        this.toast.error(this.error);
+      },
     });
   }
 
   moveTask(task: TaskItem, status: TaskItem['status']): void {
     this.error = null;
     this.workspace.updateTask(task.id, { status }).subscribe({
-      next: () => this.loadTasks(),
-      error: (e: { message?: string }) => {
-        this.error = e.message ?? 'Invalid status transition.';
+      next: () => {
+        this.toast.success(`${task.issue_key} moved.`);
         this.loadTasks();
       },
+      error: (e: { message?: string }) => {
+        this.error = e.message ?? 'Invalid status transition.';
+        this.toast.error(this.error);
+        this.loadTasks();
+      },
+    });
+  }
+
+  async deleteTask(task: TaskItem): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: `Delete ${task.issue_key}?`,
+      message: `Are you sure you want to permanently delete "${task.title}"? This action cannot be undone.`,
+      confirmText: 'Delete Task',
+      cancelText: 'Cancel',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+
+    this.workspace.deleteTask(task.id).subscribe({
+      next: () => {
+        this.toast.success(`${task.issue_key} deleted.`);
+        this.loadTasks();
+      },
+      error: (e: { message?: string }) => this.toast.error(e.message ?? 'Could not delete task.'),
     });
   }
 }

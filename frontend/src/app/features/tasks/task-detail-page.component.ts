@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { TaskAttachment, TaskComment, TaskItem } from '../../core/models/api.models';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
+import { ToastService } from '../../core/services/toast.service';
 import { WorkspaceService } from '../../core/services/workspace.service';
 
 @Component({
@@ -18,7 +20,10 @@ import { WorkspaceService } from '../../core/services/workspace.service';
           <h2>{{ task.title }}</h2>
           <a [routerLink]="['/projects', task.project_id, 'board']" class="back">← Back to Board</a>
         </div>
-        <span class="badge">{{ task.status }}</span>
+        <div class="head-actions">
+          <span class="badge">{{ task.status }}</span>
+          <button type="button" class="btn-danger-outline" (click)="deleteTask()">Delete</button>
+        </div>
       </div>
 
       <div class="card">
@@ -35,16 +40,48 @@ import { WorkspaceService } from '../../core/services/workspace.service';
         <h3>Attachments ({{ attachments.length }})</h3>
         <input type="file" (change)="onFile($event)" />
         <div class="item" *ngFor="let a of attachments">
-          <span>{{ a.original_filename }} ({{ a.size_bytes }} bytes)</span>
-          <span class="sub">{{ a.content_type }}</span>
+          <div class="item-info">
+            <span>{{ a.original_filename }} ({{ a.size_bytes }} bytes)</span>
+            <span class="sub"> · {{ a.content_type }}</span>
+          </div>
+          <button
+            type="button"
+            class="btn-icon-danger"
+            title="Delete attachment"
+            aria-label="Delete attachment"
+            (click)="deleteAttachment(a)"
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="M19 6l-1 14H6L5 6" />
+            </svg>
+          </button>
         </div>
       </div>
 
       <div class="card">
         <h3>Comments ({{ comments.length }})</h3>
         <div class="comment" *ngFor="let c of comments">
-          <strong>{{ c.author_name || 'User' }}</strong>
-          <span class="sub"> · {{ c.created_at | date : 'short' }}</span>
+          <div class="comment-head">
+            <div>
+              <strong>{{ c.author_name || 'User' }}</strong>
+              <span class="sub"> · {{ c.created_at | date : 'short' }}</span>
+            </div>
+            <button
+              type="button"
+              class="btn-icon-danger"
+              title="Delete comment"
+              aria-label="Delete comment"
+              (click)="deleteComment(c)"
+            >
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18" />
+                <path d="M8 6V4h8v2" />
+                <path d="M19 6l-1 14H6L5 6" />
+              </svg>
+            </button>
+          </div>
           <p>{{ c.body }}</p>
         </div>
         <form [formGroup]="commentForm" (ngSubmit)="addComment()" class="cform">
@@ -57,17 +94,22 @@ import { WorkspaceService } from '../../core/services/workspace.service';
   styles: [`
     .page { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
     .head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: .75rem; }
-    .head > div { min-width: 0; }
+    .head > div:first-child { min-width: 0; }
+    .head-actions { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
     .issue { font-size: .78rem; color: #64748b; font-weight: 700; }
     h2 { margin: .2rem 0; font-size: 1.4rem; overflow-wrap: anywhere; } h3 { margin: 0 0 .75rem; font-size: 1rem; }
     .back { font-size: .85rem; color: #4f46e5; text-decoration: none; display: inline-block; }
-    .badge { background: #eef2ff; color: #4338ca; padding: .25rem .7rem; border-radius: 999px; font-weight: 700; font-size: .8rem; text-transform: uppercase; flex-shrink: 0; }
+    .badge { background: #eef2ff; color: #4338ca; padding: .3rem .75rem; border-radius: 999px; font-weight: 700; font-size: .78rem; text-transform: uppercase; }
+    .btn-danger-outline { background: #fff; color: #dc2626; border: 1px solid #fecaca; border-radius: 8px; padding: .35rem .75rem; font-size: .82rem; font-weight: 600; cursor: pointer; min-height: 34px; }
+    .btn-danger-outline:hover { background: #fef2f2; }
     .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.15rem; min-width: 0; }
     .card p { overflow-wrap: anywhere; line-height: 1.5; }
     input[type="file"] { max-width: 100%; font-size: .88rem; }
     .meta { display: flex; gap: .6rem 1.25rem; flex-wrap: wrap; font-size: .88rem; color: #475569; margin-top: .75rem; }
-    .item { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem; padding: .5rem 0; border-bottom: 1px solid #f1f5f9; font-size: .88rem; overflow-wrap: anywhere; }
+    .item { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .5rem 0; border-bottom: 1px solid #f1f5f9; font-size: .88rem; }
+    .item-info { min-width: 0; overflow-wrap: anywhere; }
     .comment { padding: .6rem 0; border-bottom: 1px solid #f1f5f9; }
+    .comment-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
     .comment p { margin: .25rem 0 0; overflow-wrap: anywhere; }
     .sub { color: #64748b; font-size: .8rem; overflow-wrap: anywhere; }
     .cform { display: flex; gap: .5rem; margin-top: .75rem; flex-wrap: wrap; }
@@ -84,8 +126,11 @@ import { WorkspaceService } from '../../core/services/workspace.service';
 })
 export class TaskDetailPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly workspace = inject(WorkspaceService);
   private readonly fb = inject(FormBuilder);
+  private readonly confirm = inject(ConfirmDialogService);
+  private readonly toast = inject(ToastService);
 
   taskId = '';
   task: TaskItem | null = null;
@@ -109,9 +154,32 @@ export class TaskDetailPageComponent implements OnInit {
   }
 
   addComment(): void {
-    this.workspace.addComment(this.taskId, this.commentForm.getRawValue().body).subscribe(() => {
-      this.commentForm.reset();
-      this.loadComments();
+    this.workspace.addComment(this.taskId, this.commentForm.getRawValue().body).subscribe({
+      next: () => {
+        this.commentForm.reset();
+        this.toast.success('Comment posted.');
+        this.loadComments();
+      },
+      error: (err: { message?: string }) => this.toast.error(err.message ?? 'Could not post comment.'),
+    });
+  }
+
+  async deleteComment(comment: TaskComment): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Delete comment?',
+      message: 'This comment will be permanently removed.',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+
+    this.workspace.deleteComment(comment.id).subscribe({
+      next: () => {
+        this.toast.success('Comment deleted.');
+        this.loadComments();
+      },
+      error: (err: { message?: string }) => this.toast.error(err.message ?? 'Could not delete comment.'),
     });
   }
 
@@ -119,6 +187,53 @@ export class TaskDetailPageComponent implements OnInit {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
-    this.workspace.uploadAttachment(this.taskId, file).subscribe(() => this.loadAttachments());
+    this.workspace.uploadAttachment(this.taskId, file).subscribe({
+      next: () => {
+        input.value = '';
+        this.toast.success('Attachment uploaded.');
+        this.loadAttachments();
+      },
+      error: (err: { message?: string }) => this.toast.error(err.message ?? 'Upload failed.'),
+    });
+  }
+
+  async deleteAttachment(attachment: TaskAttachment): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Delete attachment?',
+      message: `Permanently delete "${attachment.original_filename}"?`,
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+
+    this.workspace.deleteAttachment(attachment.id).subscribe({
+      next: () => {
+        this.toast.success('Attachment deleted.');
+        this.loadAttachments();
+      },
+      error: (err: { message?: string }) => this.toast.error(err.message ?? 'Could not delete attachment.'),
+    });
+  }
+
+  async deleteTask(): Promise<void> {
+    if (!this.task) return;
+    const confirmed = await this.confirm.confirm({
+      title: `Delete ${this.task.issue_key}?`,
+      message: `This will permanently delete "${this.task.title}" and all its comments and attachments.`,
+      confirmText: 'Delete Task',
+      cancelText: 'Cancel',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+
+    const projectId = this.task.project_id;
+    this.workspace.deleteTask(this.task.id).subscribe({
+      next: () => {
+        this.toast.success(`${this.task?.issue_key ?? 'Task'} deleted.`);
+        this.router.navigate(['/projects', projectId, 'board']);
+      },
+      error: (err: { message?: string }) => this.toast.error(err.message ?? 'Could not delete task.'),
+    });
   }
 }
