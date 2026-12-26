@@ -24,13 +24,19 @@ import { AuthService } from '../../core/services/auth.service';
     </div>
   `,
   styles: [`
-    .page { display: flex; flex-direction: column; gap: 1rem; max-width: 560px; }
-    h2 { margin: 0; }
+    .page { display: flex; flex-direction: column; gap: 1rem; max-width: 560px; width: 100%; }
+    h2 { margin: 0; font-size: 1.4rem; }
     .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; }
     label { display: block; font-weight: 600; font-size: .85rem; margin: .75rem 0 .25rem; }
-    input, textarea { width: 100%; padding: .55rem .7rem; border: 1px solid #cbd5e1; border-radius: 8px; }
-    .btn-primary { margin-top: 1rem; background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: .6rem 1.1rem; font-weight: 600; cursor: pointer; }
+    input, textarea { width: 100%; padding: .6rem .7rem; border: 1px solid #cbd5e1; border-radius: 8px; min-height: 42px; resize: vertical; }
+    .btn-primary { margin-top: 1rem; background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: .65rem 1.1rem; min-height: 42px; font-weight: 600; cursor: pointer; }
+    .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
     .ok { background: #ecfdf5; color: #065f46; padding: .55rem .75rem; border-radius: 8px; font-size: .85rem; }
+    @media (max-width: 480px) {
+      h2 { font-size: 1.25rem; }
+      .card { padding: 1rem; }
+      .btn-primary { width: 100%; }
+    }
   `],
 })
 export class ProfilePageComponent implements OnInit {

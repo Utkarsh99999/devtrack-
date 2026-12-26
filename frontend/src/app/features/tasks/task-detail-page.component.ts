@@ -55,21 +55,31 @@ import { WorkspaceService } from '../../core/services/workspace.service';
     </div>
   `,
   styles: [`
-    .page { display: flex; flex-direction: column; gap: 1rem; }
-    .head { display: flex; justify-content: space-between; align-items: start; }
+    .page { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+    .head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: .75rem; }
+    .head > div { min-width: 0; }
     .issue { font-size: .78rem; color: #64748b; font-weight: 700; }
-    h2 { margin: .2rem 0; } h3 { margin: 0 0 .75rem; font-size: 1rem; }
-    .back { font-size: .85rem; color: #4f46e5; text-decoration: none; }
-    .badge { background: #eef2ff; color: #4338ca; padding: .25rem .7rem; border-radius: 999px; font-weight: 700; font-size: .8rem; text-transform: uppercase; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.15rem; }
-    .meta { display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: .88rem; color: #475569; margin-top: .75rem; }
-    .item { display: flex; justify-content: space-between; padding: .5rem 0; border-bottom: 1px solid #f1f5f9; font-size: .88rem; }
+    h2 { margin: .2rem 0; font-size: 1.4rem; overflow-wrap: anywhere; } h3 { margin: 0 0 .75rem; font-size: 1rem; }
+    .back { font-size: .85rem; color: #4f46e5; text-decoration: none; display: inline-block; }
+    .badge { background: #eef2ff; color: #4338ca; padding: .25rem .7rem; border-radius: 999px; font-weight: 700; font-size: .8rem; text-transform: uppercase; flex-shrink: 0; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.15rem; min-width: 0; }
+    .card p { overflow-wrap: anywhere; line-height: 1.5; }
+    input[type="file"] { max-width: 100%; font-size: .88rem; }
+    .meta { display: flex; gap: .6rem 1.25rem; flex-wrap: wrap; font-size: .88rem; color: #475569; margin-top: .75rem; }
+    .item { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem; padding: .5rem 0; border-bottom: 1px solid #f1f5f9; font-size: .88rem; overflow-wrap: anywhere; }
     .comment { padding: .6rem 0; border-bottom: 1px solid #f1f5f9; }
-    .comment p { margin: .25rem 0 0; }
-    .sub { color: #64748b; font-size: .8rem; }
-    .cform { display: flex; gap: .5rem; margin-top: .75rem; }
-    .cform input { flex: 1; padding: .55rem; border: 1px solid #cbd5e1; border-radius: 8px; }
-    .btn-primary { background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: .55rem 1rem; font-weight: 600; cursor: pointer; }
+    .comment p { margin: .25rem 0 0; overflow-wrap: anywhere; }
+    .sub { color: #64748b; font-size: .8rem; overflow-wrap: anywhere; }
+    .cform { display: flex; gap: .5rem; margin-top: .75rem; flex-wrap: wrap; }
+    .cform input { flex: 1; min-width: 180px; padding: .6rem .7rem; border: 1px solid #cbd5e1; border-radius: 8px; min-height: 42px; }
+    .btn-primary { background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: .6rem 1rem; min-height: 42px; font-weight: 600; cursor: pointer; }
+    .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
+    @media (max-width: 480px) {
+      h2 { font-size: 1.2rem; }
+      .card { padding: 1rem; }
+      .cform { flex-direction: column; }
+      .cform input, .cform .btn-primary { width: 100%; min-width: 0; }
+    }
   `],
 })
 export class TaskDetailPageComponent implements OnInit {

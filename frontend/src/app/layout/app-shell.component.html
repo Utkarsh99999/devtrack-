@@ -1,11 +1,25 @@
-<div class="app-shell">
-  <aside class="sidebar">
+<div class="app-shell" [class.menu-open]="menuOpen">
+  <div class="backdrop" *ngIf="menuOpen" (click)="closeMenu()" aria-hidden="true"></div>
+
+  <aside class="sidebar" [class.open]="menuOpen">
     <div class="brand">
-      <div class="brand-mark">DT</div>
-      <div>
-        <div class="brand-name">DevTrack</div>
-        <div class="brand-sub">Project &amp; Issue Platform</div>
+      <div class="brand-left">
+        <div class="brand-mark">DT</div>
+        <div>
+          <div class="brand-name">DevTrack</div>
+          <div class="brand-sub">Project &amp; Issue Platform</div>
+        </div>
       </div>
+      <button
+        type="button"
+        class="close-btn"
+        (click)="closeMenu()"
+        aria-label="Close navigation menu"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
     </div>
 
     <nav class="nav">
@@ -14,28 +28,51 @@
         [routerLink]="item.route"
         routerLinkActive="active"
         class="nav-item"
+        (click)="closeMenu()"
       >
         <span>{{ item.label }}</span>
       </a>
     </nav>
 
+    <div class="mobile-api-links">
+      <a [href]="apiBaseUrl + '/docs'" target="_blank" rel="noopener" class="nav-item" (click)="closeMenu()">
+        Swagger UI
+      </a>
+      <a [href]="apiBaseUrl + '/redoc'" target="_blank" rel="noopener" class="nav-item" (click)="closeMenu()">
+        ReDoc
+      </a>
+    </div>
+
     <div class="sidebar-footer">
       <ng-container *ngIf="auth.currentUser as user; else signedOut">
         <div class="stack-label">{{ user.full_name }}</div>
         <div class="stack-value">{{ user.email }}</div>
-        <button type="button" class="nav-item" style="width:100%;margin-top:.6rem;background:rgba(255,255,255,.08);border:none;cursor:pointer" (click)="logout()">
+        <button type="button" class="nav-item signout-btn" (click)="logout()">
           Sign Out
         </button>
       </ng-container>
       <ng-template #signedOut>
-        <a routerLink="/auth/login" class="nav-item active" style="justify-content:center">Sign In</a>
+        <a routerLink="/auth/login" class="nav-item active" style="justify-content:center" (click)="closeMenu()">Sign In</a>
       </ng-template>
     </div>
   </aside>
 
   <div class="main-area">
     <header class="topbar">
-      <h1 class="topbar-title">DevTrack Workspace</h1>
+      <div class="topbar-left">
+        <button
+          type="button"
+          class="menu-btn"
+          (click)="toggleMenu()"
+          aria-label="Open navigation menu"
+          [attr.aria-expanded]="menuOpen"
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+        </button>
+        <h1 class="topbar-title">DevTrack Workspace</h1>
+      </div>
       <div class="topbar-links">
         <a [href]="apiBaseUrl + '/docs'" target="_blank" rel="noopener" class="doc-link">
           Swagger UI

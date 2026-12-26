@@ -28,16 +28,23 @@ import { WorkspaceService } from '../../core/services/workspace.service';
   `,
   styles: [`
     .page { display: flex; flex-direction: column; gap: .9rem; }
-    .head { display: flex; justify-content: space-between; align-items: center; }
-    h2 { margin: 0; }
-    .count { background: #ef4444; color: #fff; font-size: .75rem; padding: .15rem .55rem; border-radius: 999px; margin-left: .5rem; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem; }
-    .notif { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; }
+    h2 { margin: 0; font-size: 1.4rem; display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+    .count { background: #ef4444; color: #fff; font-size: .75rem; padding: .15rem .55rem; border-radius: 999px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem; min-width: 0; }
+    .notif { display: flex; justify-content: space-between; align-items: center; gap: .75rem 1rem; }
+    .notif > div { min-width: 0; overflow-wrap: anywhere; }
     .notif.unread { border-left: 4px solid #4f46e5; background: #f8fafc; }
-    .notif p { margin: .25rem 0; color: #475569; font-size: .9rem; }
+    .notif p { margin: .25rem 0; color: #475569; font-size: .9rem; overflow-wrap: anywhere; }
     .sub { color: #94a3b8; font-size: .78rem; }
-    .btn-secondary { background: #e2e8f0; border: none; border-radius: 8px; padding: .5rem .9rem; font-weight: 600; cursor: pointer; }
-    .btn-link { background: none; border: none; color: #4f46e5; font-weight: 600; cursor: pointer; }
+    .btn-secondary { background: #e2e8f0; border: none; border-radius: 8px; padding: .55rem .9rem; min-height: 40px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn-secondary:disabled { opacity: .6; cursor: not-allowed; }
+    .btn-link { background: none; border: none; color: #4f46e5; font-weight: 600; cursor: pointer; padding: .25rem 0; white-space: nowrap; flex-shrink: 0; }
+    @media (max-width: 480px) {
+      h2 { font-size: 1.25rem; }
+      .head .btn-secondary { width: 100%; }
+      .notif { flex-direction: column; align-items: flex-start; }
+    }
   `],
 })
 export class NotificationsPageComponent implements OnInit {

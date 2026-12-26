@@ -59,19 +59,29 @@ import { WorkspaceService } from '../../core/services/workspace.service';
   `,
   styles: [`
     .page { display: flex; flex-direction: column; gap: 1.25rem; }
-    h2 { margin: 0; } h3 { margin: 0 0 .85rem; font-size: 1rem; }
-    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.15rem; }
-    .org-row { padding: .65rem; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: .35rem; }
+    h2 { margin: 0; font-size: 1.4rem; } h3 { margin: 0 0 .85rem; font-size: 1rem; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.15rem; min-width: 0; }
+    .org-row { padding: .7rem; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: .35rem; overflow-wrap: anywhere; }
     .org-row.active { background: #eef2ff; border-color: #c7d2fe; }
-    .member-row { display: flex; justify-content: space-between; padding: .55rem 0; border-bottom: 1px solid #f1f5f9; }
-    .role-pill { font-size: .78rem; background: #f1f5f9; padding: .15rem .55rem; border-radius: 999px; font-weight: 600; }
-    .sub { color: #64748b; font-size: .82rem; }
+    .member-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .35rem .75rem; padding: .6rem 0; border-bottom: 1px solid #f1f5f9; }
+    .member-row > div { min-width: 0; overflow-wrap: anywhere; }
+    .role-pill { font-size: .78rem; background: #f1f5f9; padding: .15rem .55rem; border-radius: 999px; font-weight: 600; flex-shrink: 0; }
+    .sub { color: #64748b; font-size: .82rem; overflow-wrap: anywhere; }
     form { display: flex; flex-direction: column; gap: .6rem; }
     .invite-form { flex-direction: row; flex-wrap: wrap; margin-top: 1rem; }
-    input, select { padding: .55rem .7rem; border: 1px solid #cbd5e1; border-radius: 8px; }
-    .btn-primary { background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: .55rem 1rem; font-weight: 600; cursor: pointer; }
+    .invite-form input { flex: 1; min-width: 180px; }
+    input, select { padding: .6rem .7rem; border: 1px solid #cbd5e1; border-radius: 8px; min-height: 42px; }
+    .btn-primary { background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: .6rem 1rem; min-height: 42px; font-weight: 600; cursor: pointer; }
+    .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
     .notice { margin-top: .75rem; background: #ecfdf5; color: #065f46; padding: .6rem; border-radius: 8px; font-size: .82rem; word-break: break-all; }
+    @media (max-width: 640px) {
+      h2 { font-size: 1.25rem; }
+      .two-col { grid-template-columns: 1fr; }
+      .card { padding: 1rem; }
+      .invite-form { flex-direction: column; }
+      .invite-form input, .invite-form select, .invite-form .btn-primary { width: 100%; min-width: 0; }
+    }
   `],
 })
 export class OrganizationsPageComponent implements OnInit {

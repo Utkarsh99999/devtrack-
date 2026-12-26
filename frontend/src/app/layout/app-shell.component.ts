@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, HostListener, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { environment } from '../../environments/environment';
@@ -22,6 +22,8 @@ export class AppShellComponent {
   private readonly router = inject(Router);
   readonly apiBaseUrl = environment.apiBaseUrl;
 
+  menuOpen = false;
+
   readonly navItems: NavItem[] = [
     { label: 'Dashboard', route: '/dashboard' },
     { label: 'Organizations', route: '/organizations' },
@@ -32,7 +34,21 @@ export class AppShellComponent {
     { label: 'System Status', route: '/status' },
   ];
 
+  toggleMenu(): void {
+    this.menuOpen = !this.menuOpen;
+  }
+
+  closeMenu(): void {
+    this.menuOpen = false;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.menuOpen = false;
+  }
+
   logout(): void {
+    this.menuOpen = false;
     this.auth.logout();
     this.router.navigate(['/auth/login']);
   }

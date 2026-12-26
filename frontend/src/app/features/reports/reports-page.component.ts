@@ -46,14 +46,20 @@ import { WorkspaceService } from '../../core/services/workspace.service';
     </div>
   `,
   styles: [`
-    .page { display: flex; flex-direction: column; gap: 1.25rem; }
-    .head { display: flex; justify-content: space-between; align-items: center; }
-    h2 { margin: 0; } .sub { margin: .25rem 0 0; color: #64748b; font-size: .9rem; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.15rem; overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
-    th, td { text-align: left; padding: .65rem .5rem; border-bottom: 1px solid #f1f5f9; }
+    .page { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+    .head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; }
+    h2 { margin: 0; font-size: 1.4rem; } .sub { margin: .25rem 0 0; color: #64748b; font-size: .9rem; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.15rem; overflow-x: auto; -webkit-overflow-scrolling: touch; min-width: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 540px; }
+    th, td { text-align: left; padding: .65rem .6rem; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
     th { font-size: .78rem; text-transform: uppercase; color: #64748b; }
-    .btn-primary { background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: .55rem 1rem; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: .6rem 1rem; min-height: 42px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
+    @media (max-width: 640px) {
+      h2 { font-size: 1.25rem; }
+      .head .btn-primary { width: 100%; }
+      .card { padding: .85rem; }
+    }
   `],
 })
 export class ReportsPageComponent implements OnInit {

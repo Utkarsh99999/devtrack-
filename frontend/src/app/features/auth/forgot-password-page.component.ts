@@ -31,18 +31,23 @@ import { AuthService } from '../../core/services/auth.service';
     </div>
   `,
   styles: [`
-    .auth-screen { min-height: 100vh; display: grid; place-items: center; background: #0f172a; padding: 1rem; }
+    .auth-screen { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #0f172a; padding: 1rem; }
     .auth-card { width: 100%; max-width: 420px; background: #fff; border-radius: 14px; padding: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
     .auth-brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.1rem; margin-bottom: 1rem; }
-    .logo { width: 32px; height: 32px; border-radius: 8px; background: #4f46e5; color: #fff; display: grid; place-items: center; font-size: .85rem; }
+    .logo { width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: #4f46e5; color: #fff; display: grid; place-items: center; font-size: .85rem; }
     h1 { margin: 0 0 .35rem; font-size: 1.35rem; }
-    .muted { color: #475569; font-size: .85rem; }
+    .muted { color: #475569; font-size: .85rem; line-height: 1.5; }
     label { display: block; font-size: .85rem; font-weight: 600; margin: .75rem 0 .25rem; }
-    input { width: 100%; padding: .6rem .75rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: .92rem; }
-    .btn-primary.full { width: 100%; margin-top: 1.25rem; padding: .7rem; background: #4f46e5; color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    input { width: 100%; padding: .65rem .75rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: .92rem; min-height: 44px; }
+    .btn-primary.full { width: 100%; margin-top: 1.25rem; padding: .75rem; min-height: 44px; background: #4f46e5; color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
     .alert-ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: .7rem; border-radius: 8px; font-size: .83rem; margin: .75rem 0; word-break: break-all; }
     .auth-links { margin-top: 1rem; font-size: .85rem; }
     .auth-links a { color: #4f46e5; text-decoration: none; font-weight: 500; }
+    @media (max-width: 480px) {
+      .auth-card { padding: 1.5rem 1.25rem; border-radius: 12px; }
+      h1 { font-size: 1.2rem; }
+    }
   `],
 })
 export class ForgotPasswordPageComponent {
